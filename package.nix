@@ -77,7 +77,7 @@ stdenv.mkDerivation {
     cp -r . $out/libexec/blender/
 
     makeWrapper $out/libexec/blender/blender $out/bin/blender \
-      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath dlopenLibs}:/run/opengl-driver/lib
+      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath (dlopenLibs ++ [ stdenv.cc.cc.lib ])}:/run/opengl-driver/lib
 
     install -Dm644 blender.desktop $out/share/applications/blender.desktop
     install -Dm644 blender.svg $out/share/icons/hicolor/scalable/apps/blender.svg
