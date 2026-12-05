@@ -1,0 +1,56 @@
+name: Update Blender
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Look up latest release
+        run: nix run .#update
+
+      - name: Detect changes
+        id: diff
+        run: |
+          if git diff --quiet -- version.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "version=$(jq -r .version version.json)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        if: steps.diff.outputs.changed == 'true'
+        run: nix build .#blender --print-build-logs
+
+      - name: Smoke test
+        if: steps.diff.outputs.changed == 'true'
+        run: ./result/bin/blender --background --version
+
+      - name: Open pull request
+        if: steps.diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          add-paths: version.json
+          branch: update/blender
+          delete-branch: true
+          commit-message: "blender: update to ${{ steps.diff.outputs.version }}"
+          title: "blender: update to ${{ steps.diff.outputs.version }}"
+          body: |
+            Automated update to Blender ${{ steps.diff.outputs.version }}.
+
+            The package built and `blender --version` ran successfully in CI.
