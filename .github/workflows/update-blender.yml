@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   update:
@@ -41,16 +40,14 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         run: ./result/bin/blender --background --version
 
-      - name: Open pull request
+      - name: Commit and push update
         if: steps.diff.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v7
-        with:
-          add-paths: version.json
-          branch: update/blender
-          delete-branch: true
-          commit-message: "blender: update to ${{ steps.diff.outputs.version }}"
-          title: "blender: update to ${{ steps.diff.outputs.version }}"
-          body: |
-            Automated update to Blender ${{ steps.diff.outputs.version }}.
+        env:
+          VERSION: ${{ steps.diff.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-            The package built and `blender --version` ran successfully in CI.
+          git add version.json
+          git commit -m "blender: update to ${VERSION}"
+          git push
